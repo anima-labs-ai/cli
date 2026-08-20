@@ -126,7 +126,26 @@ class SignUpError extends Error {
 	}
 }
 
-async function callSignUp(
+/**
+ * Channel reported to the API at sign-up, so acquisition can be attributed.
+ *
+ * Always "cli" here: this is the only place the CLI creates an org, so a
+ * sign-up reaching this function came from someone running `am init`.
+ *
+ * Sent unconditionally and safely. `AgentSignUpInput` is a non-strict Zod
+ * object, so an API deployed before the field existed strips it rather than
+ * rejecting the request — verified against the pre-`source` schema. That makes
+ * this a no-op until the receiving side ships, never a break.
+ */
+const SIGNUP_SOURCE = "cli";
+
+/**
+ * Exported for tests: the sign-up body is the only place the CLI reports its
+ * acquisition channel, and the interactive wizard cannot be driven from a test
+ * (`--non-interactive` requires `--api-key` and never signs up), so the
+ * request shape has no other route under test.
+ */
+export async function callSignUp(
 	apiUrl: string,
 	humanEmail: string,
 	username: string,
@@ -139,6 +158,7 @@ async function callSignUp(
 			human_email: humanEmail,
 			username,
 			provision_vault: provisionVault,
+			source: SIGNUP_SOURCE,
 		}),
 	});
 	if (!response.ok) {
